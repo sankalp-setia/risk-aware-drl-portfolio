@@ -1,0 +1,102 @@
+# ============================================================
+# Risk-Aware DRL Portfolio Optimizer — Configuration
+# ============================================================
+# All tunable parameters live here. No magic numbers in code.
+# ============================================================
+
+# --- Asset Universe ---
+# Full candidate set: Yahoo Finance tickers
+# Efficient frontier module will select the best n_select subset
+assets:
+  universe:
+    - AAPL
+    - AMZN
+    - GOOG
+    - HD
+    - INTC
+    - JNJ
+    - JPM
+    - MA
+    - META
+    - NFLX
+    - NVDA
+    - PG
+    - TSLA
+    - UNH
+    - V
+  n_select: 5          # number of assets to select via efficient frontier
+  budget: 10000        # USD budget for discrete allocation
+
+# --- Data ---
+data:
+  start_date: "2010-01-01"
+  end_date: "2024-01-01"
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  cache_dir: "data/cache"
+
+# --- Feature Engineering ---
+features:
+  sma_windows: [20, 50]
+  rsi_window: 14
+  macd:
+    fast: 12
+    slow: 26
+    signal: 9
+  bollinger:
+    window: 20
+    num_std: 2
+  rolling_volatility_window: 21
+  rolling_covariance_window: 60
+  normalization: "zscore"   # zscore | minmax
+
+# --- PPO Hyperparameters ---
+ppo:
+  learning_rate: 0.0003
+  n_steps: 2048            # steps per rollout before update
+  batch_size: 64
+  n_epochs: 10             # epochs per PPO update
+  gamma: 0.99              # discount factor
+  gae_lambda: 0.95         # GAE lambda
+  clip_range: 0.2          # PPO clip ratio
+  ent_coef: 0.01           # entropy coefficient (exploration bonus)
+  vf_coef: 0.5             # value function loss coefficient
+  max_grad_norm: 0.5       # gradient clipping
+  total_timesteps: 500000  # total training steps
+  policy_net: [256, 128]   # hidden layer sizes for policy/value networks
+  log_interval: 10         # log every N updates
+
+# --- Risk Controls ---
+risk:
+  max_drawdown_threshold: 0.15    # penalize if drawdown exceeds 15%
+  volatility_cap: 0.25            # annualized volatility cap
+  transaction_cost: 0.001         # μ in reward function (0.1% per trade)
+  drawdown_penalty_weight: 2.0    # multiplier for drawdown penalty in reward
+  volatility_penalty_weight: 1.0  # multiplier for volatility penalty in reward
+  sharpe_reward_weight: 1.0       # multiplier for Sharpe-based reward component
+  sharpe_lookback: 30             # days to compute rolling Sharpe for reward
+
+# --- Backtesting ---
+backtesting:
+  initial_portfolio_value: 10000
+  rebalance_frequency: "daily"    # daily | weekly | monthly
+  benchmarks:
+    - equal_weight
+    - mean_variance
+    - buy_and_hold
+
+# --- Training ---
+training:
+  seed: 42
+  device: "auto"           # auto | cpu | cuda | mps
+  save_dir: "models"
+  checkpoint_freq: 50000   # save every N steps
+  tensorboard_log: "logs/tensorboard"
+
+# --- Visualization ---
+visualization:
+  output_dir: "outputs/plots"
+  style: "seaborn-v0_8-darkgrid"
+  figsize: [12, 6]
+  dpi: 150
